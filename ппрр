@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 # ==========================================
-# КЛАССЫ ИЗ ЛАБОРАТОРНОЙ РАБОТЫ №15
+# 1. КЛАССЫ ИЗ ЛАБОРАТОРНОЙ РАБОТЫ №15
 # ==========================================
 
 class Musician:
@@ -63,21 +63,21 @@ class RockMusician(Musician):
 
 
 # ==========================================
-# ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ
+# 2. ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ
 # ==========================================
 
-def f1():
-    return 2 * 3
+def const_fold():
+    return 2 * 2
 
 
-def f2(a, b):
+def no_fold(a, b):
     return a * b
 
 
 def check_positive(x):
     if x > 0:
-        return "Положительное"
-    return "Неположительное"
+        return "positive"
+    return "non-positive"
 
 
 def sum_loop(n):
@@ -92,94 +92,110 @@ def call_len():
 
 
 # ==========================================
-# ОСНОВНАЯ ПРОГРАММА
+# 3. СРАВНЕНИЕ ДВУХ ВАРИАНТОВ
+# ==========================================
+
+def f1():
+    return 2 * 2
+
+
+def f2():
+    a = 2
+    b = 2
+    return a * b
+
+
+# ==========================================
+# 4. ОСНОВНАЯ ПРОГРАММА
 # ==========================================
 
 def main():
 
-    # 1. Создание объектов
-    print("\n=== СОЗДАНИЕ ОБЪЕКТОВ ===")
-
+    # Создание объектов
     musician = Musician("Иван", "гитара", 3)
     rock_musician = RockMusician(
         "Алексей", "электрогитара", 7, "Thunder"
     )
 
-    musician.display_info()
-    print()
-    rock_musician.display_info()
-
-    # 2. Вывод версии Python
+    # 1. Версия Python
     print("\n=== ВЕРСИЯ PYTHON ===")
     print(sys.version)
 
-    # 3. Атрибуты код-объектов
+    # 2. Атрибуты код-объектов
     print("\n=== АТРИБУТЫ КОД-ОБЪЕКТОВ ===")
 
     methods = [
         Musician.__init__,
         Musician.display_info,
-        Musician.practice,
-        RockMusician.__init__,
-        RockMusician.display_info,
-        RockMusician.practice
+        Musician.practice
     ]
 
     for method in methods:
         code = method.__code__
 
-        print("\nМетод:", method.__qualname__)
+        print("\nМетод:", method.__name__)
         print("co_code:", code.co_code)
         print("co_consts:", code.co_consts)
         print("co_varnames:", code.co_varnames)
         print("co_names:", code.co_names)
         print("co_filename:", code.co_filename)
 
-    # 4. dis.dis() и dis.code_info()
+    # 3. Дизассемблирование методов
     print("\n=== ДИЗАССЕМБЛИРОВАНИЕ МЕТОДОВ ===")
 
     for method in methods:
-        print("\nМетод:", method.__qualname__)
-
-        print("\ndis.dis():")
+        print("\nМетод:", method.__name__)
         dis.dis(method)
-
-        print("\ndis.code_info():")
         print(dis.code_info(method))
 
-    # 5. Таблица инструкций
+    # 4. Таблица инструкций
     print("\n=== ТАБЛИЦА ИНСТРУКЦИЙ ===")
 
-    print(f"{'Offset':<10}{'Opname':<25}{'Arg':<10}{'Argval'}")
+    print(f"{'Offset':<10}{'Opname':<25}{'Arg':<10}{'Argval':<20}")
 
-    for instr in dis.get_instructions(Musician.display_info):
+    for instr in dis.get_instructions(Musician.practice):
         print(
             f"{instr.offset:<10}"
             f"{instr.opname:<25}"
             f"{str(instr.arg):<10}"
-            f"{instr.argval}"
+            f"{str(instr.argval):<20}"
         )
 
-    # 6. Дизассемблирование демонстрационных функций
+    # 5. Демонстрационные функции
     print("\n=== ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ ===")
 
-    functions = [
-        f1,
-        f2,
+    functions = (
+        const_fold,
+        no_fold,
         check_positive,
         sum_loop,
         call_len
-    ]
+    )
 
     for func in functions:
-        print("\nФункция:", func.__name__)
+        print("\n" + "=" * 60)
+        print(func.__name__)
         dis.dis(func)
+
+    # 6. Объяснение инструкций
+    print("\n=== ОСНОВНЫЕ ИНСТРУКЦИИ ===")
+
+    print("""
+LOAD_CONST — загрузка константы.
+LOAD_FAST — загрузка локальной переменной.
+LOAD_GLOBAL — загрузка глобального имени.
+BINARY_OP — арифметическая операция.
+COMPARE_OP — сравнение.
+POP_JUMP_IF_FALSE — условный переход.
+CALL — вызов функции.
+RETURN_VALUE — возврат результата.
+""")
 
     # 7. Сравнение f1() и f2()
     print("\n=== СРАВНЕНИЕ f1() И f2() ===")
 
     print("Результат f1():", f1())
-    print("Результат f2():", f2(2, 3))
+    print("Результат f2():", f2())
 
     print("\nБайт-код f1():")
     dis.dis(f1)
@@ -187,17 +203,8 @@ def main():
     print("\nБайт-код f2():")
     dis.dis(f2)
 
-    print("""
-В функции f1() используются константы.
-Интерпретатор может заранее вычислить выражение 2 * 3.
-
-В функции f2() используются переменные.
-Умножение выполняется во время работы программы,
-так как значения переменных передаются при вызове.
-""")
-
-    # 8. Работа с pyc-файлом
-    print("\n=== РАБОТА С PYC-ФАЙЛОМ ===")
+    # 8. Компиляция модуля в pyc
+    print("\n=== КОМПИЛЯЦИЯ В PYC ===")
 
     source = Path(__file__).resolve()
 
@@ -206,24 +213,19 @@ def main():
     )
 
     print("Исходный файл:", source)
-    print("Созданный файл:", pyc_path)
-    print("Компиляция выполнена успешно!")
+    print("Скомпилированный файл:", pyc_path)
 
-    # Чтение и анализ pyc
+    # 9. Статический анализ pyc
+    print("\n=== СТАТИЧЕСКИЙ АНАЛИЗ PYC ===")
+
     with open(pyc_path, "rb") as file:
         header = file.read(16)
         code = marshal.load(file)
 
-    print("\nЗаголовок pyc-файла:")
-    print(header)
+    print("Заголовок файла:", header)
 
-    print("\nСодержимое байт-кода:")
+    print("\nБайт-код файла:")
     dis.dis(code)
-
-    print("\nИнформация о код-объекте:")
-    print(dis.code_info(code))
-
-    print("\n=== РАБОТА ЗАВЕРШЕНА ===")
 
 
 if __name__ == "__main__":
