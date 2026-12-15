@@ -1,0 +1,230 @@
+
+import dis
+import sys
+import py_compile
+import marshal
+from pathlib import Path
+
+
+# ==========================================
+# КЛАССЫ ИЗ ЛАБОРАТОРНОЙ РАБОТЫ №15
+# ==========================================
+
+class Musician:
+    def __init__(self, name, instrument, experience):
+        self.name = name
+        self.__instrument = instrument
+        self.__experience = experience
+
+    @property
+    def instrument(self):
+        return self.__instrument
+
+    @instrument.setter
+    def instrument(self, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Инструмент должен быть непустой строкой!")
+        self.__instrument = value
+
+    @property
+    def experience(self):
+        return self.__experience
+
+    @experience.setter
+    def experience(self, value):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError("Опыт должен быть целым числом >= 0!")
+        self.__experience = value
+
+    def display_info(self):
+        print(f"Имя: {self.name}")
+        print(f"Инструмент: {self.instrument}")
+        print(f"Опыт: {self.experience} лет")
+
+    def practice(self):
+        print(f"{self.name} играет на инструменте: {self.instrument}")
+
+    def __del__(self):
+        print(f"Объект музыканта {self.name} удалён.")
+
+
+class RockMusician(Musician):
+    def __init__(self, name, instrument, experience, band):
+        super().__init__(name, instrument, experience)
+        self.band = band
+
+    def display_info(self):
+        super().display_info()
+        print(f"Группа: {self.band}")
+
+    def practice(self):
+        print(f"{self.name} репетирует рок-музыку "
+              f"в группе {self.band}.")
+
+
+# ==========================================
+# ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ
+# ==========================================
+
+def f1():
+    return 2 * 3
+
+
+def f2(a, b):
+    return a * b
+
+
+def check_positive(x):
+    if x > 0:
+        return "Положительное"
+    return "Неположительное"
+
+
+def sum_loop(n):
+    s = 0
+    for i in range(n):
+        s += i
+    return s
+
+
+def call_len():
+    return len([1, 2, 3])
+
+
+# ==========================================
+# ОСНОВНАЯ ПРОГРАММА
+# ==========================================
+
+def main():
+
+    # 1. Создание объектов
+    print("\n=== СОЗДАНИЕ ОБЪЕКТОВ ===")
+
+    musician = Musician("Иван", "гитара", 3)
+    rock_musician = RockMusician(
+        "Алексей", "электрогитара", 7, "Thunder"
+    )
+
+    musician.display_info()
+    print()
+    rock_musician.display_info()
+
+    # 2. Вывод версии Python
+    print("\n=== ВЕРСИЯ PYTHON ===")
+    print(sys.version)
+
+    # 3. Атрибуты код-объектов
+    print("\n=== АТРИБУТЫ КОД-ОБЪЕКТОВ ===")
+
+    methods = [
+        Musician.__init__,
+        Musician.display_info,
+        Musician.practice,
+        RockMusician.__init__,
+        RockMusician.display_info,
+        RockMusician.practice
+    ]
+
+    for method in methods:
+        code = method.__code__
+
+        print("\nМетод:", method.__qualname__)
+        print("co_code:", code.co_code)
+        print("co_consts:", code.co_consts)
+        print("co_varnames:", code.co_varnames)
+        print("co_names:", code.co_names)
+        print("co_filename:", code.co_filename)
+
+    # 4. dis.dis() и dis.code_info()
+    print("\n=== ДИЗАССЕМБЛИРОВАНИЕ МЕТОДОВ ===")
+
+    for method in methods:
+        print("\nМетод:", method.__qualname__)
+
+        print("\ndis.dis():")
+        dis.dis(method)
+
+        print("\ndis.code_info():")
+        print(dis.code_info(method))
+
+    # 5. Таблица инструкций
+    print("\n=== ТАБЛИЦА ИНСТРУКЦИЙ ===")
+
+    print(f"{'Offset':<10}{'Opname':<25}{'Arg':<10}{'Argval'}")
+
+    for instr in dis.get_instructions(Musician.display_info):
+        print(
+            f"{instr.offset:<10}"
+            f"{instr.opname:<25}"
+            f"{str(instr.arg):<10}"
+            f"{instr.argval}"
+        )
+
+    # 6. Дизассемблирование демонстрационных функций
+    print("\n=== ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ ===")
+
+    functions = [
+        f1,
+        f2,
+        check_positive,
+        sum_loop,
+        call_len
+    ]
+
+    for func in functions:
+        print("\nФункция:", func.__name__)
+        dis.dis(func)
+
+    # 7. Сравнение f1() и f2()
+    print("\n=== СРАВНЕНИЕ f1() И f2() ===")
+
+    print("Результат f1():", f1())
+    print("Результат f2():", f2(2, 3))
+
+    print("\nБайт-код f1():")
+    dis.dis(f1)
+
+    print("\nБайт-код f2():")
+    dis.dis(f2)
+
+    print("""
+В функции f1() используются константы.
+Интерпретатор может заранее вычислить выражение 2 * 3.
+
+В функции f2() используются переменные.
+Умножение выполняется во время работы программы,
+так как значения переменных передаются при вызове.
+""")
+
+    # 8. Работа с pyc-файлом
+    print("\n=== РАБОТА С PYC-ФАЙЛОМ ===")
+
+    source = Path(__file__).resolve()
+
+    pyc_path = Path(
+        py_compile.compile(str(source), doraise=True)
+    )
+
+    print("Исходный файл:", source)
+    print("Созданный файл:", pyc_path)
+    print("Компиляция выполнена успешно!")
+
+    # Чтение и анализ pyc
+    with open(pyc_path, "rb") as file:
+        header = file.read(16)
+        code = marshal.load(file)
+
+    print("\nЗаголовок pyc-файла:")
+    print(header)
+
+    print("\nСодержимое байт-кода:")
+    dis.dis(code)
+
+    print("\nИнформация о код-объекте:")
+    print(dis.code_info(code))
+
+    print("\n=== РАБОТА ЗАВЕРШЕНА ===")
+
+
+if __name__ == "__main__":
+    main()
