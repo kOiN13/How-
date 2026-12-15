@@ -1,0 +1,307 @@
+
+import dis
+import sys
+import py_compile
+import marshal
+from pathlib import Path
+
+
+# ==========================================
+# 1. КЛАССЫ ИЗ ЛАБОРАТОРНОЙ РАБОТЫ №15
+# ==========================================
+
+class Musician:
+    def __init__(self, name, instrument, experience):
+        self.name = name
+        self.__instrument = instrument
+        self.__experience = experience
+
+    @property
+    def instrument(self):
+        return self.__instrument
+
+    @instrument.setter
+    def instrument(self, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Инструмент должен быть непустой строкой!")
+        self.__instrument = value
+
+    @property
+    def experience(self):
+        return self.__experience
+
+    @experience.setter
+    def experience(self, value):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError("Опыт должен быть целым числом >= 0!")
+        self.__experience = value
+
+    def display_info(self):
+        print(f"Имя: {self.name}")
+        print(f"Инструмент: {self.instrument}")
+        print(f"Опыт: {self.experience} лет")
+
+    def practice(self):
+        print(f"{self.name} играет на инструменте: {self.instrument}")
+
+    def __del__(self):
+        print(f"Объект музыканта {self.name} удалён.")
+
+
+class RockMusician(Musician):
+    def __init__(self, name, instrument, experience, band):
+        super().__init__(name, instrument, experience)
+        self.band = band
+
+    def display_info(self):
+        super().display_info()
+        print(f"Группа: {self.band}")
+
+    def practice(self):
+        print(f"{self.name} репетирует рок-музыку "
+              f"в группе {self.band}.")
+
+
+# ==========================================
+# 2. ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ ИЗ МЕТОДИЧКИ
+# ==========================================
+
+def const_fold():
+    return 2 * 2
+
+
+def no_fold(a, b):
+    return a * b
+
+
+def check_positive(x):
+    if x > 0:
+        return "positive"
+    return "non-positive"
+
+
+def sum_loop(n):
+    s = 0
+    for i in range(n):
+        s += i
+    return s
+
+
+def call_len():
+    return len([1, 2, 3])
+
+
+# ==========================================
+# 3. СРАВНЕНИЕ ДВУХ ВАРИАНТОВ БАЙТ-КОДА
+# ==========================================
+
+def f1():
+    return 2 * 2
+
+
+def f2():
+    a = 2
+    b = 2
+    return a * b
+
+
+# ==========================================
+# 4. ОСНОВНАЯ ПРОГРАММА
+# ==========================================
+
+def main():
+
+    # Создание объектов классов
+    musician = Musician("Иван", "гитара", 3)
+    rock_musician = RockMusician(
+        "Алексей", "электрогитара", 7, "Thunder"
+    )
+
+    print("=== РАБОТА С ОБЪЕКТАМИ ===")
+    musician.display_info()
+    print()
+    rock_musician.display_info()
+
+    # Пункт 2. Версия Python
+    print("\n=== ВЕРСИЯ PYTHON ===")
+    print(sys.version)
+
+    # Пункт 3. Атрибуты код-объектов
+    print("\n=== АТРИБУТЫ КОД-ОБЪЕКТОВ ===")
+
+    methods = [
+        Musician.__init__,
+        Musician.display_info,
+        Musician.practice
+    ]
+
+    for method in methods:
+        code = method.__code__
+
+        print("\nМетод:", method.__name__)
+        print("co_code:", code.co_code)
+        print("co_consts:", code.co_consts)
+        print("co_varnames:", code.co_varnames)
+        print("co_names:", code.co_names)
+        print("co_filename:", code.co_filename)
+
+    # Пункт 4. Дизассемблирование методов
+    print("\n=== ДИЗАССЕМБЛИРОВАНИЕ МЕТОДОВ ===")
+
+    for method in methods:
+        print("\nМетод:", method.__name__)
+        print("\ndis.dis():")
+        dis.dis(method)
+
+        print("\ndis.code_info():")
+        print(dis.code_info(method))
+
+    # Пункт 5. Таблица инструкций
+    print("\n=== ТАБЛИЦА ИНСТРУКЦИЙ ===")
+
+    print(f"{'Offset':<10}{'Opname':<25}{'Arg':<10}{'Argval'}")
+
+    instructions = list(
+        dis.get_instructions(Musician.practice)
+    )
+
+    for instr in instructions:
+        print(
+            f"{instr.offset:<10}"
+            f"{instr.opname:<25}"
+            f"{str(instr.arg):<10}"
+            f"{instr.argval}"
+        )
+
+    # Пункт 6. Объяснение инструкций байт-кода
+    print("\n=== ОБЪЯСНЕНИЕ ИНСТРУКЦИЙ ===")
+
+    explanations = {
+        "LOAD_CONST": "Загрузка константы",
+        "LOAD_FAST": "Загрузка локальной переменной",
+        "LOAD_FAST_LOAD_FAST": "Загрузка локальных переменных",
+        "LOAD_GLOBAL": "Загрузка глобального имени",
+        "LOAD_ATTR": "Получение атрибута объекта",
+        "LOAD_METHOD": "Получение метода объекта",
+        "BINARY_OP": "Выполнение арифметической операции",
+        "COMPARE_OP": "Сравнение значений",
+        "POP_JUMP_IF_FALSE": "Условный переход",
+        "POP_JUMP_FORWARD_IF_FALSE": "Условный переход вперёд",
+        "CALL": "Вызов функции",
+        "PRECALL": "Подготовка вызова функции",
+        "FORMAT_VALUE": "Форматирование значения",
+        "BUILD_STRING": "Создание строки",
+        "RETURN_VALUE": "Возврат результата",
+        "POP_TOP": "Удаление верхнего элемента стека",
+        "RESUME": "Начало или возобновление выполнения"
+    }
+
+    shown = set()
+    count = 0
+
+    for instr in instructions:
+        if instr.opname not in shown:
+            print(
+                instr.opname, "-",
+                explanations.get(instr.opname, "Инструкция байт-кода")
+            )
+            shown.add(instr.opname)
+            count += 1
+
+        if count == 7:
+            break
+
+    # Пункт 7. Демонстрационные функции
+    print("\n=== ДЕМОНСТРАЦИОННЫЕ ФУНКЦИИ ===")
+
+    functions = [
+        const_fold,
+        no_fold,
+        check_positive,
+        sum_loop,
+        call_len
+    ]
+
+    # Пункт 8. Дизассемблирование функций
+    for func in functions:
+        print("\n" + "=" * 50)
+        print("Функция:", func.__name__)
+        dis.dis(func)
+
+    # Проверка результатов функций
+    print("\n=== РЕЗУЛЬТАТЫ ФУНКЦИЙ ===")
+    print("const_fold():", const_fold())
+    print("no_fold(2, 2):", no_fold(2, 2))
+    print("check_positive(5):", check_positive(5))
+    print("sum_loop(5):", sum_loop(5))
+    print("call_len():", call_len())
+
+    # Пункт 9. Сравнение f1 и f2
+    print("\n=== СРАВНЕНИЕ f1() И f2() ===")
+
+    print("Результат f1():", f1())
+    print("Результат f2():", f2())
+
+    print("\nБайт-код f1():")
+    dis.dis(f1)
+
+    print("\nБайт-код f2():")
+    dis.dis(f2)
+
+    # Пункт 10. Компиляция модуля
+    print("\n=== КОМПИЛЯЦИЯ МОДУЛЯ ===")
+
+    source = Path(__file__).resolve()
+
+    pyc_path = Path(
+        py_compile.compile(
+            str(source),
+            doraise=True
+        )
+    )
+
+    print("Исходный файл:", source)
+    print("Скомпилированный файл:", pyc_path)
+    print("Компиляция выполнена успешно!")
+
+    # Пункт 11. Работа с __pycache__
+    print("\n=== ПАПКА __pycache__ ===")
+
+    print("Файл .pyc создан в папке __pycache__.")
+    print("Python может использовать байт-код при импорте модуля.")
+
+    # Пункт 12. Безопасный статический анализ
+    print("\n=== СТАТИЧЕСКИЙ АНАЛИЗ PYC ===")
+
+    with open(pyc_path, "rb") as file:
+        header = file.read(16)
+        code = marshal.load(file)
+
+    print("Заголовок файла:", header)
+
+    print("\nДизассемблирование файла:")
+    dis.dis(code)
+
+    # Пункты 13 и 14. Инструменты и безопасность
+    print("\n=== ИНСТРУМЕНТЫ АНАЛИЗА ===")
+
+    print("""
+Fickling — анализ сериализованных Python-объектов.
+PyLingual — анализ и декомпиляция байт-кода.
+uncompyle6 и decompyle3 — восстановление исходного кода.
+
+Правила безопасности:
+1. Не запускать неизвестные Python-файлы.
+2. Проверять происхождение файлов .pyc.
+3. Использовать изолированную среду.
+4. Не загружать недоверенные данные через marshal.
+5. Проводить статический анализ перед запуском.
+""")
+
+    # Пункт 15. Вывод
+    print("\n=== ЗАВЕРШЕНИЕ РАБОТЫ ===")
+    print("Исследование байт-кода Python завершено.")
+
+
+if __name__ == "__main__":
+    main()
