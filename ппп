@@ -1,0 +1,70 @@
+
+# -*- coding: utf-8 -*-
+# @runtime Jython
+# @category SPO_Lab
+# @author Student
+
+from ghidra.program.model.listing import CommentType
+
+def main():
+    print("=== Zapusk poiska strok v CRACKME ===")
+
+    # Получаем текущую программу и менеджеры
+    program = currentProgram
+    if program is None:
+        print("Ошибка: Программа не загружена.")
+        return
+
+    ref_manager = program.getReferenceManager()
+    func_manager = program.getFunctionManager()
+    listing = program.getListing()
+
+    count = 0
+
+    # Ключевые слова для поиска
+    keywords = ["pass", "flag", "correct", "wrong", "key"]
+
+    # Итерируемся по всем определенным данным в программе
+    data_iterator = listing.getDefinedData(True)
+
+    for data in data_iterator:
+        # Проверяем, является ли элемент данных строкой
+        if data.hasStringValue():
+            str_val = data.getValue()
+            if str_val is None:
+                continue
+
+            str_text = str(str_val)
+            str_addr = data.getAddress()
+
+            # Проверка на ключевые слова без учета регистра
+            text_lower = str_text.lower()
+
+            for kw in keywords:
+                if kw in text_lower:
+                    print("[!!!] ВНИМАНИЕ: Найдено ключевое слово! '{}'".format(kw))
+
+            # Фильтруем слишком короткие строки (меньше 4 символов)
+            if len(str_text) >= 4:
+                count += 1
+                print("[Stroka #%d] Address: %s | Text: '%s'" % (count, str_addr, str_text))
+
+                # Ищем ссылки (XREFs)
+                refs = ref_manager.getReferencesTo(str_addr)
+
+                for ref in refs:
+                    from_addr = ref.getFromAddress()
+                    func = func_manager.getFunctionContaining(from_addr)
+                    func_name = func.getName() if func else "Neizvestnaya function"
+
+                    print("  --> Ispolzuetsya v function '%s' po adresu: %s" % (func_name, from_addr))
+
+                # Ставим комментарий в конец строки
+                comment_text = "AUTO-NOTE: Ispolzuetsya stroka -> " + str_text
+                listing.setComment(str_addr, CommentType.EOL, comment_text)
+
+    print("=== ANALIZ ZAVERCHEN. Naydeno strok: %d ===" % count)
+
+
+if __name__ == "__main__":
+    main()
