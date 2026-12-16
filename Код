@@ -1,0 +1,58 @@
+
+# Гаммирование с несколькими гаммами
+
+print("ГАММИРОВАНИЕ")
+
+# Ввод данных
+text = input("Введите слово: ")
+key = input("Введите ключевое слово: ")
+
+if not key:
+    print("Ошибка! Ключ не может быть пустым.")
+else:
+    # Преобразование в Windows-1251
+    data = text.encode("cp1251")
+    key_bytes = key.encode("cp1251")
+
+    # Автоматическое определение количества гамм
+    count = (len(data) + len(key_bytes) - 1) // len(key_bytes)
+
+    print("\nИсходный двоичный код:")
+    for x in data:
+        print(format(x, "08b"))
+
+    print("\nДвоичный код ключа:")
+    for x in key_bytes:
+        print(format(x, "08b"))
+
+    print("\nКоличество гамм:", count)
+
+    encrypted = bytearray()
+
+    # Создание гамм и шифрование
+    for n in range(count):
+        start = n * len(key_bytes)
+        part = data[start:start + len(key_bytes)]
+        gamma = key_bytes[:len(part)]
+
+        print(f"\nГамма {n + 1}:")
+
+        print("Текст:")
+        for x in part:
+            print(format(x, "08b"))
+
+        print("Ключ:")
+        for x in gamma:
+            print(format(x, "08b"))
+
+        # Шифрование XOR
+        for i in range(len(part)):
+            encrypted.append(part[i] ^ gamma[i])
+
+    # Вывод результата
+    print("\nЗашифрованный текст (двоичный код):")
+    for x in encrypted:
+        print(format(x, "08b"))
+
+    print("\nЗашифрованное слово (Windows-1251):")
+    print(encrypted.decode("cp1251"))
